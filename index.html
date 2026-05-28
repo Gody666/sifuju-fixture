@@ -131,6 +131,31 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-hei
 .admin-teams{font-size:13px;flex:1;min-width:180px}
 .admin-date{font-size:11px;color:var(--text-muted);margin-top:1px}
 
+/* Detail panel */
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:1.25rem}
+.detail-back{background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-muted);padding:5px 12px;font-size:13px;cursor:pointer;font-family:var(--font-body)}
+.detail-back:hover{border-color:var(--text-muted);color:var(--text)}
+.detail-name{font-family:var(--font-display);font-size:22px;letter-spacing:1px;color:var(--text)}
+.detail-pts{font-size:13px;color:var(--text-muted)}
+.detail-pts strong{color:var(--green);font-size:16px}
+.detail-row{display:flex;align-items:center;gap:8px;padding:0.6rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:13px}
+.detail-row:last-child{border-bottom:none}
+.detail-match{flex:1;min-width:160px;color:var(--text)}
+.detail-match small{display:block;color:var(--text-muted);font-size:11px;margin-top:1px}
+.detail-pred{color:var(--text-muted);min-width:80px;text-align:center}
+.detail-real{color:var(--text-muted);min-width:60px;text-align:center}
+.detail-tag{min-width:70px;text-align:right}
+.col-header{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;padding:0 0 6px;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.col-header span{flex:1;min-width:160px}
+.col-header .ch-pred{min-width:80px;text-align:center}
+.col-header .ch-real{min-width:60px;text-align:center}
+.col-header .ch-pts{min-width:70px;text-align:right}
+.player-select-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:1rem}
+.player-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.75rem 1rem;cursor:pointer;text-align:left;font-family:var(--font-body);color:var(--text);transition:all 0.15s}
+.player-btn:hover{border-color:var(--green);background:rgba(0,194,123,0.06)}
+.player-btn-name{font-size:14px;font-weight:500}
+.player-btn-pts{font-size:12px;color:var(--green);margin-top:2px}
+
 /* Loading */
 .loading{text-align:center;padding:3rem;color:var(--text-muted);font-size:14px}
 
@@ -219,15 +244,42 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-hei
 
     <!-- TAB ADMIN -->
     <div id="tab-admin" style="display:none">
-      <div class="admin-card">
-        <div class="admin-title">Panel de administrador</div>
-        <div class="admin-controls">
-          <button class="btn btn-outline" onclick="togglePredictions()" id="btn-toggle">⏸ Cerrar predicciones</button>
-          <button class="btn btn-red" onclick="resetAll()" style="margin-left:auto;font-size:12px;padding:6px 12px">🗑 Reiniciar todo</button>
+      <!-- Vista principal admin -->
+      <div id="admin-main-view">
+        <div class="admin-card">
+          <div class="admin-title">Panel de administrador</div>
+          <div class="admin-controls">
+            <button class="btn btn-outline" onclick="togglePredictions()" id="btn-toggle">⏸ Cerrar predicciones</button>
+            <button class="btn btn-red" onclick="resetAll()" style="margin-left:auto;font-size:12px;padding:6px 12px">🗑 Reiniciar todo</button>
+          </div>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:1rem">Ingresá los resultados reales de cada partido:</p>
+          <div id="admin-matches"><div class="loading"><span class="spinner"></span>Cargando...</div></div>
+          <button class="btn btn-green" style="margin-top:1rem" onclick="saveResults()">💾 Guardar resultados</button>
         </div>
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:1rem">Ingresá los resultados reales de cada partido:</p>
-        <div id="admin-matches"><div class="loading"><span class="spinner"></span>Cargando...</div></div>
-        <button class="btn btn-green" style="margin-top:1rem" onclick="saveResults()">💾 Guardar resultados</button>
+        <div class="admin-card">
+          <div class="admin-title">Detalle por jugador</div>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:0.5rem">Seleccioná un jugador para ver sus predicciones partido a partido.</p>
+          <div id="admin-player-list"><div class="loading"><span class="spinner"></span>Cargando jugadores...</div></div>
+        </div>
+      </div>
+      <!-- Vista detalle jugador -->
+      <div id="admin-detail-view" style="display:none">
+        <div class="admin-card">
+          <div class="detail-header">
+            <button class="detail-back" onclick="showAdminMain()">← Volver</button>
+            <div>
+              <div class="detail-name" id="detail-player-name"></div>
+              <div class="detail-pts">Total: <strong id="detail-player-pts">0</strong> puntos</div>
+            </div>
+          </div>
+          <div class="col-header">
+            <span>Partido</span>
+            <span class="ch-pred">Tu predicción</span>
+            <span class="ch-real">Resultado real</span>
+            <span class="ch-pts">Puntos</span>
+          </div>
+          <div id="detail-rows"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -561,6 +613,8 @@ async function renderRanking(){
 }
 
 // ADMIN
+let allPlayerData = [];
+
 function renderAdmin(){
   const btn=document.getElementById('btn-toggle');
   btn.textContent=appOpen?'⏸ Cerrar predicciones':'▶ Abrir predicciones';
@@ -581,7 +635,90 @@ function renderAdmin(){
     });
   });
   document.getElementById('admin-matches').innerHTML=html;
+  loadPlayerList();
 }
+
+async function loadPlayerList(){
+  try{
+    const snap=await getDocs(collection(db,'predictions'));
+    allPlayerData=[];
+    snap.forEach(d=>{
+      const data=d.data();
+      if(!data.name) return;
+      const converted={};
+      Object.keys(data.preds||{}).forEach(k=>converted[parseInt(k)]=data.preds[k]);
+      allPlayerData.push({name:data.name,preds:converted,pts:calcPts(converted)});
+    });
+    allPlayerData.sort((a,b)=>b.pts-a.pts);
+    if(allPlayerData.length===0){
+      document.getElementById('admin-player-list').innerHTML='<p style="font-size:13px;color:var(--text-muted)">Aún no hay jugadores registrados.</p>';
+      return;
+    }
+    let html='<div class="player-select-list">';
+    allPlayerData.forEach((p,i)=>{
+      html+=`<button class="player-btn" onclick="showPlayerDetail(${i})">
+        <div class="player-btn-name">${p.name}</div>
+        <div class="player-btn-pts">${p.pts} pts</div>
+      </button>`;
+    });
+    html+='</div>';
+    document.getElementById('admin-player-list').innerHTML=html;
+  }catch(e){
+    document.getElementById('admin-player-list').innerHTML='<p style="color:var(--text-muted);font-size:13px">Error al cargar jugadores.</p>';
+  }
+}
+
+window.showPlayerDetail = function(idx){
+  const player=allPlayerData[idx];
+  document.getElementById('detail-player-name').textContent=player.name;
+  document.getElementById('detail-player-pts').textContent=player.pts;
+  const resLabels={H:'Local',E:'Empate',A:'Visitante'};
+  let html='';
+  const groups=[...new Set(MATCHES.map(m=>m.g))].sort();
+  groups.forEach(g=>{
+    html+=`<div class="group-header">Grupo ${g}</div>`;
+    MATCHES.filter(m=>m.g===g).forEach(m=>{
+      const p=player.preds[m.id]||{};
+      const res=results[m.id];
+      let predStr='—';
+      if(p.res){
+        predStr=resLabels[p.res];
+        if(p.hg!==undefined&&p.ag!==undefined) predStr+=` (${p.hg}–${p.ag})`;
+      }
+      let realStr='—';
+      if(res&&res.hg!==undefined&&res.ag!==undefined){
+        const sign=res.hg>res.ag?'Local':res.hg<res.ag?'Visitante':'Empate';
+        realStr=`${res.hg}–${res.ag} (${sign})`;
+      }
+      let tag='<span class="result-tag tag-pending">pendiente</span>';
+      let ptsEarned=0;
+      if(res&&res.hg!==undefined){
+        if(!p.res){tag='<span class="result-tag tag-fail">0 pts</span>';}
+        else if(p.hg!==undefined&&p.ag!==undefined&&p.hg===res.hg&&p.ag===res.ag){
+          ptsEarned=5;tag='<span class="result-tag tag-exact">⭐ +5</span>';
+        } else {
+          const real=res.hg>res.ag?'H':res.hg<res.ag?'A':'E';
+          if(p.res===real){ptsEarned=2;tag='<span class="result-tag tag-ok">✓ +2</span>';}
+          else tag='<span class="result-tag tag-fail">✗ 0</span>';
+        }
+      }
+      html+=`<div class="detail-row">
+        <div class="detail-match">${m.home} vs ${m.away}<small>Grupo ${m.g} · ${m.date}</small></div>
+        <div class="detail-pred">${predStr}</div>
+        <div class="detail-real">${realStr}</div>
+        <div class="detail-tag">${tag}</div>
+      </div>`;
+    });
+  });
+  document.getElementById('detail-rows').innerHTML=html;
+  document.getElementById('admin-main-view').style.display='none';
+  document.getElementById('admin-detail-view').style.display='block';
+};
+
+window.showAdminMain = function(){
+  document.getElementById('admin-detail-view').style.display='none';
+  document.getElementById('admin-main-view').style.display='block';
+};
 
 window.setResult = function(mid,field,val){
   if(!results[mid]) results[mid]={};
